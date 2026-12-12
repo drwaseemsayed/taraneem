@@ -176,6 +176,19 @@
     <div class="rec-time" id="recTime">00:00</div>
     <div class="rec-hint" id="recHint">اضغط المايك واسمح للمتصفح يستخدمه</div>
     <div class="err hidden" id="errBox"></div>
+    <div class="trk-box">
+      <label class="file-btn" id="trkLbl">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <span id="trkLblTxt">تراك موسيقي من موبايلك (اختياري)</span>
+        <input type="file" id="trkIn" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac">
+      </label>
+      <div class="hint" id="trkInfo">حمّل ملف صوت وغنّي عليه. استخدم سماعات عشان صوت التراك ميدخلش في المايك.</div>
+      <div id="trkCtl" class="hidden">
+        <button class="btn" id="trkPrev" type="button">سماع التراك</button>
+        <div id="mixCtl1" style="margin-top:12px"></div>
+        <button class="btn ghost" id="trkClear" type="button" style="margin-top:4px">شيل التراك</button>
+      </div>
+    </div>
   </section>
 
   <section class="card hidden" id="studio">
@@ -198,6 +211,11 @@
     <h2 class="sec-title">الصوت</h2>
     <div id="controls"></div>
     <div class="status" id="procStatus"></div>
+
+    <div id="mixSec" class="hidden">
+      <h2 class="sec-title">مستوى التراك والمايك</h2>
+      <div id="mixCtl2"></div>
+    </div>
 
     <h2 class="sec-title">تنزيل الصوت</h2>
     <div class="dl-row">
@@ -286,9 +304,9 @@ const DEFAULTS = {
 const P = Object.assign({}, DEFAULTS);
 
 const SPEC = [
-  { g: "النغمة والسرعة", k: "pitch", label: "النغمة (نص درجة)", min: -12, max: 12, step: 1,
+  { g: "النغمة والسرعة", k: "pitch", label: "النغمة (نص درجة)", min: -18, max: 18, step: 1,
     fmt: v => (v > 0 ? "+" + v : v) + " نص" },
-  { g: "النغمة والسرعة", k: "speed", label: "السرعة", min: 0.6, max: 1.4, step: 0.02,
+  { g: "النغمة والسرعة", k: "speed", label: "السرعة", min: 0.5, max: 1.6, step: 0.02,
     fmt: v => Math.round(v * 100) + "%" },
 
   { g: "تنقية الصوت", k: "lowcut", label: "قطع الترددات الواطية", min: 40, max: 220, step: 5,
@@ -296,32 +314,32 @@ const SPEC = [
   { g: "تنقية الصوت", k: "denoise", label: "تقليل الضوضاء", min: 0, max: 100, step: 1,
     fmt: v => v + "%" },
 
-  { g: "إيكولايزر", k: "eq80", label: "80 هرتز (باس عميق)", min: -12, max: 12, step: 1, fmt: db },
-  { g: "إيكولايزر", k: "eq200", label: "200 هرتز (باس)", min: -12, max: 12, step: 1, fmt: db },
-  { g: "إيكولايزر", k: "eq500", label: "500 هرتز (وسط واطي)", min: -12, max: 12, step: 1, fmt: db },
-  { g: "إيكولايزر", k: "eq15", label: "1.5 كيلو (وسط)", min: -12, max: 12, step: 1, fmt: db },
-  { g: "إيكولايزر", k: "eq3", label: "3 كيلو (وضوح)", min: -12, max: 12, step: 1, fmt: db },
-  { g: "إيكولايزر", k: "eq8", label: "8 كيلو (تريبل)", min: -12, max: 12, step: 1, fmt: db },
+  { g: "إيكولايزر", k: "eq80", label: "80 هرتز (باس عميق)", min: -24, max: 24, step: 1, fmt: db },
+  { g: "إيكولايزر", k: "eq200", label: "200 هرتز (باس)", min: -24, max: 24, step: 1, fmt: db },
+  { g: "إيكولايزر", k: "eq500", label: "500 هرتز (وسط واطي)", min: -24, max: 24, step: 1, fmt: db },
+  { g: "إيكولايزر", k: "eq15", label: "1.5 كيلو (وسط)", min: -24, max: 24, step: 1, fmt: db },
+  { g: "إيكولايزر", k: "eq3", label: "3 كيلو (وضوح)", min: -24, max: 24, step: 1, fmt: db },
+  { g: "إيكولايزر", k: "eq8", label: "8 كيلو (تريبل)", min: -24, max: 24, step: 1, fmt: db },
 
-  { g: "الكمبروسر", k: "compThr", label: "الحد (Threshold)", min: -60, max: -3, step: 1, fmt: v => v + " dB" },
+  { g: "الكمبروسر", k: "compThr", label: "الحد (Threshold)", min: -70, max: -3, step: 1, fmt: v => v + " dB" },
   { g: "الكمبروسر", k: "compRatio", label: "نسبة الضغط", min: 1, max: 20, step: 0.5, fmt: v => v + ":1" },
   { g: "الكمبروسر", k: "compAtk", label: "زمن الهجوم", min: 1, max: 100, step: 1, fmt: v => v + " ms" },
   { g: "الكمبروسر", k: "compRel", label: "زمن الإفلات", min: 40, max: 800, step: 10, fmt: v => v + " ms" },
-  { g: "الكمبروسر", k: "compMake", label: "تعويض الصوت", min: 0, max: 18, step: 0.5, fmt: v => "+" + v + " dB" },
+  { g: "الكمبروسر", k: "compMake", label: "تعويض الصوت", min: 0, max: 30, step: 0.5, fmt: v => "+" + v + " dB" },
 
   { g: "هارموني وكورس", k: "harmAmt", label: "كمية الصوت التاني", min: 0, max: 100, step: 1, fmt: v => v + "%" },
   { g: "هارموني وكورس", k: "harmSpread", label: "توزيع يمين/شمال", min: 0, max: 100, step: 1, fmt: v => v + "%" },
   { g: "هارموني وكورس", k: "chorus", label: "كورس (اهتزاز ناعم)", min: 0, max: 100, step: 1, fmt: v => v + "%" },
 
   { g: "صدى وريفيرب", k: "echoMix", label: "كمية الصدى", min: 0, max: 100, step: 1, fmt: v => v + "%" },
-  { g: "صدى وريفيرب", k: "echoTime", label: "زمن الصدى", min: 60, max: 900, step: 10, fmt: v => v + " ms" },
-  { g: "صدى وريفيرب", k: "echoFb", label: "تكرار الصدى", min: 0, max: 80, step: 1, fmt: v => v + "%" },
+  { g: "صدى وريفيرب", k: "echoTime", label: "زمن الصدى", min: 60, max: 1200, step: 10, fmt: v => v + " ms" },
+  { g: "صدى وريفيرب", k: "echoFb", label: "تكرار الصدى", min: 0, max: 92, step: 1, fmt: v => v + "%" },
   { g: "صدى وريفيرب", k: "revMix", label: "كمية الريفيرب", min: 0, max: 100, step: 1, fmt: v => v + "%" },
-  { g: "صدى وريفيرب", k: "revSize", label: "حجم المكان", min: 0.5, max: 4, step: 0.1, fmt: v => v.toFixed(1) + " ث" },
-  { g: "صدى وريفيرب", k: "revPre", label: "تأخير الريفيرب", min: 0, max: 120, step: 5, fmt: v => v + " ms" },
+  { g: "صدى وريفيرب", k: "revSize", label: "حجم المكان", min: 0.5, max: 7, step: 0.1, fmt: v => v.toFixed(1) + " ث" },
+  { g: "صدى وريفيرب", k: "revPre", label: "تأخير الريفيرب", min: 0, max: 200, step: 5, fmt: v => v + " ms" },
   { g: "صدى وريفيرب", k: "revDamp", label: "دفء الريفيرب", min: 0, max: 100, step: 1, fmt: v => v + "%" },
 
-  { g: "الخرج", k: "outGain", label: "مستوى الصوت", min: 50, max: 200, step: 1, fmt: v => v + "%" }
+  { g: "الخرج", k: "outGain", label: "مستوى الصوت", min: 50, max: 300, step: 1, fmt: v => v + "%" }
 ];
 
 function db(v) { return (v > 0 ? "+" + v : v) + " dB"; }
@@ -331,72 +349,73 @@ function db(v) { return (v > 0 ? "+" + v : v) + " dB"; }
 const PRESETS = [
   { id: "clean", name: "نضيف بدون تأثير", p: {} },
   { id: "studio", name: "استوديو", p: {
-      lowcut: 100, denoise: 25, eq200: 2, eq500: -1, eq15: 1, eq3: 3, eq8: 2,
-      compOn: true, compThr: -22, compRatio: 3, compAtk: 8, compRel: 180, compMake: 4,
-      revMix: 10, revSize: 1.2, echoMix: 6, echoTime: 180, echoFb: 10, outGain: 112 } },
+      lowcut: 110, denoise: 35, eq80: -2, eq200: 3, eq500: -3, eq15: 3, eq3: 7, eq8: 6,
+      compOn: true, compThr: -30, compRatio: 6, compAtk: 6, compRel: 160, compMake: 8,
+      revMix: 22, revSize: 1.4, revPre: 15, echoMix: 12, echoTime: 160, echoFb: 18, outGain: 115 } },
   { id: "podcast", name: "كلام / بودكاست", p: {
-      lowcut: 130, denoise: 55, eq80: -3, eq200: 1, eq500: -2, eq15: 2, eq3: 4, eq8: 1,
-      compOn: true, compThr: -24, compRatio: 4, compAtk: 5, compRel: 150, compMake: 6,
-      revMix: 4, revSize: 0.9, outGain: 118 } },
+      lowcut: 160, denoise: 70, eq80: -8, eq200: 4, eq500: -4, eq15: 5, eq3: 9, eq8: 3,
+      compOn: true, compThr: -34, compRatio: 9, compAtk: 4, compRel: 130, compMake: 12,
+      revMix: 0, outGain: 125 } },
   { id: "wide", name: "صدي واسع", p: {
-      lowcut: 90, denoise: 20, eq200: 1, eq3: 2,
-      compOn: true, compThr: -20, compRatio: 2.5, compMake: 3,
-      echoMix: 34, echoTime: 420, echoFb: 38, echoWide: true,
-      revMix: 38, revSize: 2.6, revPre: 30, revDamp: 45, outGain: 110 } },
+      lowcut: 90, denoise: 20, eq200: 1, eq3: 4,
+      compOn: true, compThr: -24, compRatio: 3, compMake: 4,
+      echoMix: 85, echoTime: 480, echoFb: 62, echoWide: true,
+      revMix: 45, revSize: 3.2, revPre: 40, revDamp: 45, outGain: 112 } },
   { id: "church", name: "كنيسة", p: {
-      lowcut: 80, denoise: 18, eq80: 2, eq500: -1, eq3: 2, eq8: -1,
-      compOn: true, compThr: -20, compRatio: 3, compMake: 3,
-      echoMix: 16, echoTime: 330, echoFb: 22,
-      revMix: 68, revSize: 3.6, revPre: 45, revDamp: 35, outGain: 108 } },
+      lowcut: 80, denoise: 18, eq80: 3, eq500: -2, eq3: 3, eq8: -3,
+      compOn: true, compThr: -24, compRatio: 3, compMake: 4,
+      echoMix: 18, echoTime: 380, echoFb: 30,
+      revMix: 100, revSize: 6.0, revPre: 70, revDamp: 30, outGain: 112 } },
   { id: "hall", name: "قاعة صغيرة", p: {
-      lowcut: 90, denoise: 22, eq3: 2,
-      compOn: true, compThr: -20, compRatio: 2.5,
-      echoMix: 14, echoTime: 220, echoFb: 18,
-      revMix: 40, revSize: 1.8, revPre: 18, revDamp: 55, outGain: 108 } },
+      lowcut: 90, denoise: 22, eq3: 3,
+      compOn: true, compThr: -24, compRatio: 3,
+      echoMix: 8, echoTime: 130, echoFb: 12,
+      revMix: 70, revSize: 1.3, revPre: 10, revDamp: 65, outGain: 110 } },
   { id: "choir", name: "كورال", p: {
-      lowcut: 90, denoise: 25, eq200: 1, eq15: 1, eq3: 2,
-      compOn: true, compThr: -22, compRatio: 3.5, compMake: 4,
-      harm: "choir", harmAmt: 55, harmSpread: 85, chorus: 35,
-      echoMix: 18, echoTime: 300, echoFb: 25,
-      revMix: 60, revSize: 3.2, revPre: 35, revDamp: 40, outGain: 105 } },
+      lowcut: 90, denoise: 25, eq200: 1, eq15: 2, eq3: 4,
+      compOn: true, compThr: -26, compRatio: 4, compMake: 5,
+      harm: "choir", harmAmt: 100, harmSpread: 100, chorus: 75,
+      echoMix: 20, echoTime: 320, echoFb: 30,
+      revMix: 75, revSize: 4.0, revPre: 40, revDamp: 40, outGain: 105 } },
   { id: "double", name: "دوبل قوي", p: {
-      lowcut: 95, denoise: 25, eq3: 2,
-      compOn: true, compThr: -22, compRatio: 3, compMake: 3,
-      harm: "double", harmAmt: 80, harmSpread: 90, chorus: 15,
-      echoMix: 12, echoTime: 200, echoFb: 15,
-      revMix: 22, revSize: 1.6, outGain: 106 } },
+      lowcut: 95, denoise: 25, eq3: 3,
+      compOn: true, compThr: -26, compRatio: 4, compMake: 4,
+      harm: "double", harmAmt: 100, harmSpread: 100, chorus: 40,
+      echoMix: 6, echoTime: 90, echoFb: 8,
+      revMix: 12, revSize: 1.2, outGain: 106 } },
   { id: "third", name: "هارموني تالتة", p: {
-      lowcut: 95, denoise: 25, compOn: true, compThr: -22, compRatio: 3, compMake: 3,
-      harm: "third", harmAmt: 70, harmSpread: 75, chorus: 10,
-      revMix: 25, revSize: 1.8, outGain: 105 } },
+      lowcut: 95, denoise: 25, compOn: true, compThr: -26, compRatio: 4, compMake: 4,
+      harm: "third", harmAmt: 100, harmSpread: 85, chorus: 15,
+      revMix: 20, revSize: 1.6, outGain: 105 } },
   { id: "octave", name: "أوكتاف", p: {
-      lowcut: 95, denoise: 25, compOn: true, compThr: -22, compRatio: 3, compMake: 3,
-      harm: "octave", harmAmt: 55, harmSpread: 40,
-      revMix: 22, revSize: 1.6, outGain: 104 } },
+      lowcut: 95, denoise: 25, compOn: true, compThr: -26, compRatio: 4, compMake: 4,
+      harm: "octave", harmAmt: 100, harmSpread: 40,
+      revMix: 15, revSize: 1.4, outGain: 104 } },
   { id: "hymn", name: "ترنيمة هادية", p: {
-      pitch: -2, speed: 0.94, lowcut: 85, denoise: 30,
-      eq200: 2, eq3: 1, eq8: -2,
-      compOn: true, compThr: -24, compRatio: 3, compMake: 4,
-      echoMix: 22, echoTime: 380, echoFb: 26,
-      revMix: 50, revSize: 2.6, revPre: 30, revDamp: 45, outGain: 108 } },
+      pitch: -2, speed: 0.92, lowcut: 85, denoise: 30,
+      eq200: 4, eq3: 0, eq8: -5,
+      compOn: true, compThr: -28, compRatio: 4, compMake: 6,
+      harm: "third", harmAmt: 35, harmSpread: 80, chorus: 20,
+      echoMix: 35, echoTime: 400, echoFb: 40,
+      revMix: 75, revSize: 3.6, revPre: 40, revDamp: 55, outGain: 110 } },
   { id: "night", name: "ليل وحالم", p: {
-      pitch: -3, speed: 0.9, lowcut: 100, denoise: 35,
-      eq80: 2, eq3: -2, eq8: -5,
-      compOn: true, compThr: -24, compRatio: 3, compMake: 4,
-      harm: "double", harmAmt: 40, harmSpread: 70, chorus: 30,
-      echoMix: 30, echoTime: 520, echoFb: 34,
-      revMix: 55, revSize: 3.4, revPre: 40, revDamp: 30, outGain: 108 } },
+      pitch: -4, speed: 0.85, lowcut: 100, denoise: 35,
+      eq80: 5, eq3: -6, eq8: -14,
+      compOn: true, compThr: -28, compRatio: 4, compMake: 6,
+      harm: "double", harmAmt: 70, harmSpread: 100, chorus: 80,
+      echoMix: 70, echoTime: 650, echoFb: 65,
+      revMix: 90, revSize: 5.5, revPre: 60, revDamp: 20, outGain: 108 } },
   { id: "radio", name: "راديو قديم", p: {
-      lowcut: 200, denoise: 40,
-      eq80: -6, eq200: 3, eq500: 2, eq15: 1, eq3: -2, eq8: -8,
-      compOn: true, compThr: -26, compRatio: 6, compAtk: 3, compRel: 120, compMake: 8,
-      echoMix: 8, echoTime: 140, echoFb: 8, outGain: 120 } },
+      lowcut: 220, denoise: 40,
+      eq80: -20, eq200: -2, eq500: 8, eq15: 8, eq3: -4, eq8: -22,
+      compOn: true, compThr: -40, compRatio: 14, compAtk: 2, compRel: 100, compMake: 14,
+      echoMix: 6, echoTime: 90, echoFb: 10, outGain: 125 } },
   { id: "live", name: "حفلة لايف", p: {
-      lowcut: 90, denoise: 20, eq200: 2, eq3: 3,
-      compOn: true, compThr: -20, compRatio: 4, compAtk: 4, compRel: 140, compMake: 5,
-      harm: "double", harmAmt: 30, harmSpread: 60, chorus: 12,
-      echoMix: 25, echoTime: 250, echoFb: 30,
-      revMix: 30, revSize: 2.0, outGain: 112 } }
+      lowcut: 90, denoise: 20, eq200: 3, eq3: 6, eq8: 4,
+      compOn: true, compThr: -28, compRatio: 6, compAtk: 4, compRel: 140, compMake: 8,
+      harm: "double", harmAmt: 60, harmSpread: 90, chorus: 30,
+      echoMix: 45, echoTime: 280, echoFb: 40,
+      revMix: 55, revSize: 2.4, outGain: 112 } }
 ];
 
 /* ---------- 3. محرك الصوت ---------- */
@@ -498,7 +517,7 @@ function makeIR(ctx, seconds, damp) {
 
 function voicePitches(type) {
   switch (type) {
-    case "double": return [0];
+    case "double": return [0.3, -0.3];
     case "third": return [4];
     case "fifth": return [7];
     case "octave": return [12];
@@ -537,7 +556,7 @@ async function processAudio() {
     }
     const harmList = P.harmAmt > 0 ? voicePitches(P.harm) : [];
 
-    const tail = Math.ceil(sr * (P.revMix > 0 ? P.revSize + 0.6 : 0.6) + sr * 0.5);
+    const tail = Math.ceil(sr * (P.revMix > 0 ? P.revSize + 0.6 : 0.6) + sr * (P.echoMix > 0 ? Math.min(6, P.echoTime / 1000 * (1 + 3 * P.echoFb / 100) + 0.5) : 0.5));
     const total = mainLen + tail;
 
     const off = new OfflineAudioContext(2, total, sr);
@@ -562,14 +581,14 @@ async function processAudio() {
     eqDefs.forEach(function (d) {
       const f = off.createBiquadFilter();
       f.type = d[0]; f.frequency.value = d[1]; f.gain.value = d[2];
-      if (d[0] === "peaking") f.Q.value = 1.0;
+      if (d[0] === "peaking") f.Q.value = 0.9;
       node.connect(f); node = f;
     });
 
     const comp = off.createDynamicsCompressor();
     comp.threshold.value = P.compOn ? P.compThr : 0;
     comp.ratio.value = P.compOn ? P.compRatio : 1;
-    comp.knee.value = 12;
+    comp.knee.value = 4;
     comp.attack.value = P.compAtk / 1000;
     comp.release.value = P.compRel / 1000;
     node.connect(comp); node = comp;
@@ -581,18 +600,24 @@ async function processAudio() {
     // 4) كورس
     if (P.chorus > 0) {
       const dly = off.createDelay(0.06);
-      dly.delayTime.value = 0.022;
+      dly.delayTime.value = 0.026;
       const lfo = off.createOscillator();
-      lfo.frequency.value = 0.8;
+      lfo.frequency.value = 1.3;
       const lfoG = off.createGain();
-      lfoG.gain.value = 0.004 * (P.chorus / 100) + 0.0005;
+      lfoG.gain.value = 0.014 * (P.chorus / 100) + 0.0008;
       lfo.connect(lfoG); lfoG.connect(dly.delayTime);
       lfo.start(0);
       const wet = off.createGain();
-      wet.gain.value = (P.chorus / 100) * 0.55;
+      wet.gain.value = (P.chorus / 100) * 1.5;
       node.connect(dly); dly.connect(wet);
+      const dly2 = off.createDelay(0.06); dly2.delayTime.value = 0.017;
+      const lfo2 = off.createOscillator(); lfo2.frequency.value = 0.9;
+      const lfoG2 = off.createGain(); lfoG2.gain.value = 0.011 * (P.chorus / 100) + 0.0008;
+      lfo2.connect(lfoG2); lfoG2.connect(dly2.delayTime); lfo2.start(0);
+      const wetB = off.createGain(); wetB.gain.value = (P.chorus / 100) * 1.2;
+      node.connect(dly2); dly2.connect(wetB);
       const sum = off.createGain();
-      node.connect(sum); wet.connect(sum);
+      node.connect(sum); wet.connect(sum); wetB.connect(sum);
       node = sum;
     }
 
@@ -605,13 +630,13 @@ async function processAudio() {
         vb.copyToChannel(v, 0); vb.copyToChannel(v, 1);
         const vs = off.createBufferSource(); vs.buffer = vb;
         const vg = off.createGain();
-        vg.gain.value = (P.harmAmt / 100) * (0.55 / pitches.length);
+        vg.gain.value = (P.harmAmt / 100) * (1.5 / Math.sqrt(pitches.length));
         const pan = off.createStereoPanner();
         const spread = P.harmSpread / 100;
-        const dir = pitches.length === 1 ? 0.6 : (idx % 2 === 0 ? 1 : -1) * (0.4 + 0.5 * (idx / pitches.length));
+        const dir = pitches.length === 1 ? 0.8 : (idx % 2 === 0 ? 1 : -1) * (0.4 + 0.5 * (idx / pitches.length));
         pan.pan.value = Math.max(-1, Math.min(1, dir * spread));
         const dl = off.createDelay(0.1);
-        dl.delayTime.value = 0.012 + idx * 0.017;
+        dl.delayTime.value = 0.018 + idx * 0.021;
         vs.connect(dl); dl.connect(vg); vg.connect(pan); pan.connect(node);
         vs.start(0);
       });
@@ -619,7 +644,7 @@ async function processAudio() {
 
     // 6) مخرج رئيسي + صدى + ريفيرب
     const dry = off.createGain();
-    dry.gain.value = 1;
+    dry.gain.value = Math.max(0.45, 1 - 0.45 * (P.revMix / 100) - 0.2 * (P.echoMix / 100));
     node.connect(dry);
 
     const bus = off.createGain();      // مكان تجميع المؤثرات
@@ -629,24 +654,24 @@ async function processAudio() {
       const d1 = off.createDelay(1.5);
       d1.delayTime.value = P.echoTime / 1000;
       const fb = off.createGain();
-      fb.gain.value = Math.min(0.85, P.echoFb / 100);
+      fb.gain.value = Math.min(0.93, P.echoFb / 100);
       const tone = off.createBiquadFilter();
-      tone.type = "lowpass"; tone.frequency.value = 3200;
+      tone.type = "lowpass"; tone.frequency.value = 5500;
       d1.connect(tone); tone.connect(fb); fb.connect(d1);
       const wet = off.createGain();
-      wet.gain.value = (P.echoMix / 100) * 0.7;
+      wet.gain.value = (P.echoMix / 100) * 1.8;
       node.connect(d1); tone.connect(wet); wet.connect(bus);
 
       if (P.echoWide) {
         const d2 = off.createDelay(1.5);
         d2.delayTime.value = P.echoTime / 1000 + 0.035;
         const fb2 = off.createGain();
-        fb2.gain.value = Math.min(0.85, P.echoFb / 100) * 0.85;
+        fb2.gain.value = Math.min(0.93, P.echoFb / 100) * 0.9;
         const tone2 = off.createBiquadFilter();
-        tone2.type = "lowpass"; tone2.frequency.value = 2600;
+        tone2.type = "lowpass"; tone2.frequency.value = 4500;
         d2.connect(tone2); tone2.connect(fb2); fb2.connect(d2);
         const wet2 = off.createGain();
-        wet2.gain.value = (P.echoMix / 100) * 0.45;
+        wet2.gain.value = (P.echoMix / 100) * 1.2;
         const pan2 = off.createStereoPanner(); pan2.pan.value = 0.75;
         node.connect(d2); tone2.connect(wet2); wet2.connect(pan2); pan2.connect(bus);
       }
@@ -659,7 +684,7 @@ async function processAudio() {
       const pre = off.createDelay(0.5);
       pre.delayTime.value = P.revPre / 1000;
       const wet = off.createGain();
-      wet.gain.value = (P.revMix / 100) * 1.15;
+      wet.gain.value = (P.revMix / 100) * 3.2;
       node.connect(pre); pre.connect(conv); conv.connect(wet); wet.connect(bus);
     }
 
@@ -778,6 +803,7 @@ async function startRecording() {
   recorder.ondataavailable = e => { if (e.data && e.data.size) recChunks.push(e.data); };
   recorder.onstop = onRecStop;
   recorder.start(500);
+  startTrackForRecording();
 
   recording = true;
   recT0 = Date.now();
@@ -797,6 +823,7 @@ function stopRecording() {
   recBtn.classList.remove("rec");
   recHint.textContent = "بيتم تحضير التسجيل…";
   try { recorder.stop(); } catch (e) {}
+  stopTrackNode();
   if (recStream) recStream.getTracks().forEach(t => t.stop());
 }
 
@@ -830,8 +857,8 @@ recBtn.addEventListener("click", () => { recording ? stopRecording() : startReco
 let playNode = null, playStart = 0, playOffset = 0, playWhich = "after", rafId = 0, playing = false;
 
 function activeBuffer() {
-  if (playWhich === "before") return rawBuf;
-  return procBuf || rawBuf;
+  if (playWhich === "before") return mixWith(rawBuf);
+  return mixWith(procBuf || rawBuf);
 }
 
 function stopPlayback() {
@@ -1116,7 +1143,7 @@ function download(blob, name) {
 }
 
 $("dlWav").addEventListener("click", () => {
-  const buf = procBuf || rawBuf;
+  const buf = mixWith(procBuf || rawBuf);
   if (!buf) { toast("سجّل الأول"); return; }
   const blob = encodeWAV(buf, trimmedLength(buf));
   download(blob, "taraneem-maadala-" + stamp() + ".wav");
@@ -1235,7 +1262,8 @@ async function makeVideo() {
     vidOut.appendChild(canvas);
     g.fillStyle = "#0b0714"; g.fillRect(0, 0, W, H);
 
-    const dur = procBuf.duration;
+    const vidBuf = mixWith(procBuf);
+    const dur = vidBuf.duration;
     vidProg.classList.add("on");
     vidProg.firstElementChild.style.width = "0%";
     vidStatus.textContent = "بيسجل الفيديو… سيب الشاشة مفتوحة والصفحة قدامك، هياخد وقت زي طول الترنيمة تقريبًا.";
@@ -1255,7 +1283,7 @@ async function makeVideo() {
     }
 
     const src = vctx.createBufferSource();
-    src.buffer = procBuf;
+    src.buffer = vidBuf;
     const anal = vctx.createAnalyser();
     anal.fftSize = 512;
     anal.smoothingTimeConstant = 0.8;
@@ -1444,6 +1472,154 @@ $("resetBtn").addEventListener("click", () => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
+
+/* ---------- تراك موسيقي + مستوى التراك والمايك ---------- */
+let trackBuf = null, trackNode = null, trackName = "";
+const MIX = { trk: 80, mic: 100, off: 0 };
+const mixInputs = [];
+let mixCache = null;
+
+function mixWith(voice) {
+  if (!voice) return voice;
+  if (!trackBuf) return voice;
+  if (mixCache && mixCache.voice === voice && mixCache.trackBuf === trackBuf &&
+      mixCache.trk === MIX.trk && mixCache.mic === MIX.mic && mixCache.off === MIX.off) return mixCache.out;
+  const sr = voice.sampleRate;
+  const len = voice.length;
+  const out = new AudioBuffer({ length: len, sampleRate: sr, numberOfChannels: 2 });
+  const shift = Math.round(MIX.off / 1000 * sr);
+  const gv = MIX.mic / 100, gt = MIX.trk / 100;
+  const tch = trackBuf.numberOfChannels;
+  const tr = trackBuf.sampleRate === sr ? 1 : trackBuf.sampleRate / sr;
+  let peak = 0;
+  for (let c = 0; c < 2; c++) {
+    const o = out.getChannelData(c);
+    const v = voice.getChannelData(Math.min(c, voice.numberOfChannels - 1));
+    const t = trackBuf.getChannelData(Math.min(c, tch - 1));
+    for (let i = 0; i < len; i++) {
+      const vi = i + shift;
+      let x = (vi >= 0 && vi < len) ? v[vi] * gv : 0;
+      const ti = tr === 1 ? i : Math.floor(i * tr);
+      if (ti < t.length) x += t[ti] * gt;
+      o[i] = x;
+      const a = x < 0 ? -x : x;
+      if (a > peak) peak = a;
+    }
+  }
+  if (peak > 0.98) {
+    const g = 0.98 / peak;
+    for (let c = 0; c < 2; c++) { const o = out.getChannelData(c); for (let i = 0; i < len; i++) o[i] *= g; }
+  }
+  mixCache = { voice: voice, trackBuf: trackBuf, trk: MIX.trk, mic: MIX.mic, off: MIX.off, out: out };
+  return out;
+}
+
+function stopTrackNode() {
+  if (trackNode) {
+    try { trackNode.onended = null; trackNode.stop(); } catch (e) {}
+    try { trackNode.disconnect(); } catch (e) {}
+    trackNode = null;
+  }
+  const pb = $("trkPrev");
+  if (pb) pb.textContent = "سماع التراك";
+}
+
+function playTrackNode() {
+  stopTrackNode();
+  if (!trackBuf) return;
+  const ctx = actx();
+  trackNode = ctx.createBufferSource();
+  trackNode.buffer = trackBuf;
+  const g = ctx.createGain();
+  g.gain.value = MIX.trk / 100;
+  trackNode.connect(g); g.connect(ctx.destination);
+  trackNode.start(0);
+  const mine = trackNode;
+  trackNode.onended = function () { if (trackNode === mine) stopTrackNode(); };
+}
+
+function startTrackForRecording() {
+  if (!trackBuf) return;
+  stopPlayback();
+  const ctx = actx();
+  playTrackNode();
+  const lat = ((ctx.outputLatency || 0) + (ctx.baseLatency || 0)) * 1000;
+  MIX.off = Math.max(0, Math.min(500, Math.round(lat / 10) * 10));
+  syncMixInputs();
+}
+
+function mixSlider(container, key, label, min, max, step, fmt) {
+  const wrap = document.createElement("div");
+  wrap.className = "ctl";
+  const head = document.createElement("div");
+  head.className = "ctl-head";
+  const name = document.createElement("span"); name.className = "ctl-name"; name.textContent = label;
+  const val = document.createElement("span"); val.className = "ctl-val"; val.textContent = fmt(MIX[key]);
+  head.appendChild(name); head.appendChild(val);
+  const inp = document.createElement("input");
+  inp.type = "range"; inp.min = min; inp.max = max; inp.step = step; inp.value = MIX[key];
+  inp.setAttribute("aria-label", label);
+  inp.addEventListener("input", function () {
+    MIX[key] = parseFloat(inp.value);
+    syncMixInputs();
+    if (key === "trk" && trackNode) { playTrackNode(); }
+    if (playing && playNode) { const pos = Math.min(ac.currentTime - playStart, 1e9); stopPlayback(); startPlayback(pos); }
+  });
+  mixInputs.push({ key: key, inp: inp, val: val, fmt: fmt });
+  wrap.appendChild(head); wrap.appendChild(inp);
+  container.appendChild(wrap);
+}
+
+function syncMixInputs() {
+  mixInputs.forEach(function (m) { m.inp.value = MIX[m.key]; m.val.textContent = m.fmt(MIX[m.key]); });
+}
+
+function buildMixControls() {
+  const pct = function (v) { return v + "%"; };
+  const ms = function (v) { return (v > 0 ? "+" : "") + v + " ms"; };
+  ["mixCtl1", "mixCtl2"].forEach(function (id) {
+    const c = $(id);
+    mixSlider(c, "trk", "مستوى التراك", 0, 200, 1, pct);
+    mixSlider(c, "mic", "مستوى المايك (صوتك)", 0, 200, 1, pct);
+    mixSlider(c, "off", "ضبط تزامن صوتك مع التراك", -300, 500, 10, ms);
+  });
+}
+
+function setTrack(buf, name) {
+  trackBuf = buf; trackName = name || "";
+  mixCache = null;
+  const has = !!buf;
+  $("trkCtl").classList.toggle("hidden", !has);
+  $("mixSec").classList.toggle("hidden", !has);
+  $("trkLbl").classList.toggle("has", has);
+  $("trkLblTxt").textContent = has ? "تراك: " + (name || "") : "تراك موسيقي من موبايلك (اختياري)";
+  $("trkInfo").textContent = has
+    ? "التراك جاهز · " + fmtTime(buf.duration) + " · هيشتغل لما تبدأ التسجيل وبيتسجل مع صوتك في الملف النهائي والفيديو. استخدم سماعات."
+    : "حمّل ملف صوت وغنّي عليه. استخدم سماعات عشان صوت التراك ميدخلش في المايك.";
+  if (!has) { stopTrackNode(); MIX.off = 0; syncMixInputs(); }
+  if (playing) stopPlayback();
+  refreshDurations();
+}
+
+$("trkIn").addEventListener("change", async function (e) {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  $("trkInfo").textContent = "بيحمّل التراك…";
+  try {
+    const ab = await f.arrayBuffer();
+    const buf = await new Promise(function (res, rej) { actx().decodeAudioData(ab, res, rej); });
+    setTrack(buf, f.name.replace(/\.[^.]+$/, ""));
+    if (rawBuf) toast("التراك اتضاف للتسجيل الحالي");
+  } catch (err) {
+    setTrack(null);
+    showError("مش قادر أقرا ملف الصوت ده. جرب mp3 أو m4a أو wav.");
+  }
+  e.target.value = "";
+});
+$("trkPrev").addEventListener("click", function () { if (trackNode) stopTrackNode(); else { stopPlayback(); playTrackNode(); $("trkPrev").textContent = "إيقاف التراك"; } });
+$("trkClear").addEventListener("click", function () { setTrack(null); });
+buildMixControls();
+
 /* ---------- 12. البدء ---------- */
 
 buildControls();
@@ -1468,7 +1644,10 @@ window.__app = {
   applyPreset: applyPreset,
   encodeWAV: encodeWAV,
   makeVideo: makeVideo,
-  version: "1.0"
+  setTrack: setTrack,
+  mixWith: mixWith,
+  MIX: MIX,
+  version: "1.1"
 };
 </script>
 <style>
@@ -1480,6 +1659,9 @@ window.__app = {
   .group .body{padding:2px 15px 14px}
   .check{display:flex; align-items:center; gap:10px; font-size:14px; margin:2px 0 14px; cursor:pointer; color:var(--txt)}
   .check input{width:20px; height:20px; accent-color:#e0a23c; margin:0}
+  .trk-box{margin-top:16px; text-align:right}
+  .trk-box .file-btn{width:100%; justify-content:center}
+  .trk-box .hint{margin:8px 0 6px; text-align:center}
   .vid-canvas{width:100%; display:block; border-radius:14px; margin-bottom:10px; background:#0b0714; border:1px solid var(--line)}
 </style>
 </body>
